@@ -1,0 +1,15 @@
+{
+  "name": "@sai/core",
+  "version": "1.0.0",
+  "description": "Shared xterm panel and command logic for SAI extensions",
+  "main": "./out/index.js",
+  "types": "./out/index.d.ts",
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -w -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.7",
+    "typescript": "~5.4.5"
+  }
+}

@@ -1,0 +1,81 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+dist/
+**/dist/
+out/
+**/out/
+*.vsix
+**/*.vsix
+*.tsbuildinfo
+
+# Logs and OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Local agent tool state — entire directories
+.claude/
+.cursor/
+.codex/
+.codex-staging/
+.omx/
+.agents/
+.idea/
+.vscode/
+.vscode-test/
+
+# Specific local config files inside agent dirs (defense in depth)
+**/.claude/settings.local.json
+
+# Per-extension subdirectories — managed in their own repos.
+# Each has its own .git and remote; the monorepo does not track their content.
+SAI-Claude-Governor/
+SAI-Codex-Governor/
+SAI-OpenCode-GV/
+SAI-Cursor-Validation/
+
+# Session transcripts and agent telemetry
+*.txtclaude
+sai-claude-*.txt
+sai-claude-events-*.txt
+session-ses_*.md
+*.textClipping
+
+# Quarantined local-only content
+_local/
+
+# Internal review/staging working dirs (content already moved to _local/)
+plans/reviews/**
+!plans/reviews/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Editor swap files
+*.swp
+*.swo
+
+# Internal compiled binary artifacts left in source tree
+cXcF.txt
+
+# Backup directories
+.repo-setup-backups/
+
+# Recovery / incident text dumps
+*Recover*.txt
+*recovery*.txt
+
+# Legacy archive — not for public distribution
+archive/

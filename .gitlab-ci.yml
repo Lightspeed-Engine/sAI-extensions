@@ -1,0 +1,69 @@
+# Governed Activity Correlator — same gates as GitHub Actions.
+# Use this file if the repo lives on GitLab. Disable or remove if you only use GitHub.
+
+stages:
+  - test
+  - publish
+
+variables:
+  NODE_VERSION: '20'
+
+.activity-correlator:base:
+  image: node:${NODE_VERSION}-bookworm
+  before_script:
+    - cd "${CI_PROJECT_DIR}"
+    - cd cursor-activity && npm ci && cd ..
+    - chmod +x .cursor/hooks/append-activity.sh cursor/scripts/hooks/*.sh cursor/scripts/tests/*.sh cursor/scripts/run-phase-tests.sh
+
+# Default pipeline: structural regression through Phase 2 (live log optional).
+activity-correlator:phase-tests:
+  extends: .activity-correlator:base
+  stage: test
+  script:
+    - bash cursor/scripts/run-phase-tests.sh 2
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# Optional manual job: strict live log required (run after Agent session on a runner that has the log).
+activity-correlator:live-gate:
+  extends: .activity-correlator:base
+  stage: test
+  script:
+    - ACTIVITY_REQUIRE_LIVE=1 bash cursor/scripts/run-phase-tests.sh 1
+  rules:
+    - when: manual
+      allow_failure: true
+
+# --- Publish stage (enable on tags when CI variables are set) ---
+
+.activity-correlator:publish:
+  extends: .activity-correlator:base
+  stage: publish
+  script:
+    - cd cursor-activity && npm run compile && npm run package
+    - echo "VSIX built:" && ls -la cursor-activity/*.vsix
+
+activity-correlator:release-artifacts:
+  extends: .activity-correlator:publish
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^cursor-activity-v/
+
+activity-correlator:publish-openvsx:
+  extends: .activity-correlator:publish
+  script:
+    - cd cursor-activity && npm run compile && npm run package
+    - cd cursor-activity && npx --yes ovsx publish ./*.vsix -p "$OPEN_VSX_TOKEN"
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^cursor-activity-v/
+      when: manual
+  # Set OPEN_VSX_TOKEN in GitLab CI/CD variables
+
+activity-correlator:publish-npm:
+  extends: .activity-correlator:base
+  stage: publish
+  script:
+    - echo "TODO npm publish @agent-governance/* when packages exist"
+  rules:
+    - when: manual
+      allow_failure: true

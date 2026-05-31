@@ -1,0 +1,68 @@
+name: monorepo-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'core/**'
+      - '.github/workflows/**'
+      - 'docs/**'
+      - 'architecture/**'
+      - 'plans/**'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core-build:
+    name: core (@sai/core) — install + compile
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: core/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compile TypeScript
+        run: npx tsc -p tsconfig.json
+
+      - name: Verify build output exists
+        run: |
+          test -d out && echo "out/ produced" || (echo "out/ missing"; exit 1)
+
+  workflow-yaml-lint:
+    name: validate workflow YAML
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate workflow YAML files parse
+        run: |
+          python3 -c "
+          import os, sys, yaml
+          fails = []
+          for root, dirs, files in os.walk('.github/workflows'):
+              for f in files:
+                  if f.endswith(('.yml', '.yaml')):
+                      p = os.path.join(root, f)
+                      try:
+                          yaml.safe_load(open(p))
+                      except Exception as e:
+                          fails.append(f'{p}: {e}')
+          if fails:
+              for x in fails: print(x)
+              sys.exit(1)
+          print('all workflow YAML parses cleanly')
+          "
